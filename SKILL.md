@@ -3,47 +3,49 @@ name: joby-hub-card-skill
 description: Develop, validate, package (.zip), and dry-run custom Lua card plugins for JOBY Hub and the DD05 information workbench using the Lua sandbox v2 host API and 0x25 SET_DASHBOARD card display protocol.
 ---
 
-# JOBY Hub Lua Plugin Skill · 宿主 v2 / DD05 0x25
+# JOBY Hub Lua Plugin Skill · Host v2 / DD05 0x25
 
-当用户要求为 **JOBY Hub / DD05 信息工作台** 开发一个自定义卡片 Lua 插件时，请严格遵循本 Skill 完成设计、编码、校验、打包（`.zip`）与导入试运行闭环。
+**English** · [简体中文](SKILL.zh-CN.md)
 
-## 在线协议与仓库链接
+When a user asks to build a custom Lua card plugin for the **JOBY Hub / DD05 Information Workbench**, strictly follow this skill to complete the design, implementation, validation, `.zip` packaging, import, and dry-run verification loop.
 
-- **卡片显示协议（`0x25 SET_DASHBOARD`）**：[references/lua-plugin-card-protocol.md](https://github.com/UlanziTechnology/joby-hub-card-skill/blob/main/references/lua-plugin-card-protocol.md)
-- **Skill 仓库主页**：https://github.com/UlanziTechnology/joby-hub-card-skill
-- **本 Skill 原文链接**：https://github.com/UlanziTechnology/joby-hub-card-skill/blob/main/SKILL.md
+## Online Protocol & Repository Links
+
+- **Card Display Protocol (`0x25 SET_DASHBOARD`)**: [references/lua-plugin-card-protocol.md](https://github.com/UlanziTechnology/joby-hub-card-skill/blob/main/references/lua-plugin-card-protocol.md) ([简体中文](https://github.com/UlanziTechnology/joby-hub-card-skill/blob/main/references/lua-plugin-card-protocol.zh-CN.md))
+- **Skill Repository**: https://github.com/UlanziTechnology/joby-hub-card-skill
+- **Skill Source (`SKILL.md`)**: https://github.com/UlanziTechnology/joby-hub-card-skill/blob/main/SKILL.md
 
 ---
 
-## 1. 工作流（开发 → 打包 → 导入 → 试运行）
+## 1. Workflow (Develop → Package → Import → Dry-Run)
 
-1. **先确认需求与边界**：
-   - 明确**数据来源**（优先使用免 Key 公开 HTTPS API；需要凭据的放在 `scope: "global"` + `type: "secret"`；内网服务需声明 `permissions.local_network`）。
-   - 明确**展示类型**（`metric` / `progress` / `list` / `text` / `chart`）与**卡片级可切换配置**（`config_schema` 中 `scope: "card"` 的参数，便于用户在配置区即时切换样式/口径）。
-2. **按标准目录结构生成文件**：
+1. **Clarify requirements and boundaries first**:
+   - Identify the **data source** (prefer keyless public HTTPS APIs; place credentials in `scope: "global"` + `type: "secret"`; declare `permissions.local_network` for LAN/localhost services).
+   - Identify the **display type** (`metric` / `progress` / `list` / `text` / `chart`) and **per-card configurable options** (`scope: "card"` entries in `config_schema`, so users can switch styles or metrics directly in card settings).
+2. **Generate files using the standard directory layout**:
    ```text
    <plugin-id>/
-   ├── manifest.json   # 必需，UTF-8 JSON，≤ 32 KiB
-   ├── main.lua        # 必需，Lua 5.4 脚本，≤ 32 KiB
-   └── icon.svg        # 可选，SVG/PNG 图标，≤ 64 KiB
+   ├── manifest.json   # Required, UTF-8 JSON, ≤ 32 KiB
+   ├── main.lua        # Required, Lua 5.4 script, ≤ 32 KiB
+   └── icon.svg        # Optional, SVG/PNG icon, ≤ 64 KiB
    ```
-   - `id` 仅允许 `[a-zA-Z0-9._-]` 且不能以 `.` 开头，必须与目录名完全一致。
-3. **打包为可导入的 `.zip`**：
+   - `id` may only contain `[a-zA-Z0-9._-]`, cannot start with `.`, and must match the root folder name inside the `.zip`.
+3. **Package as an importable `.zip`**:
    ```bash
    zip -r <plugin-id>.zip <plugin-id>/manifest.json <plugin-id>/main.lua <plugin-id>/icon.svg
    ```
-   （压缩包 ≤ 512 KiB，解压后 ≤ 1 MiB，最多 16 个文件，禁止软链接与 `..` 路径穿越。）
-4. **导入到 JOBY Hub 并试运行**：
-   - **方式 A（Web Hub）**：打开 `https://vibebar.ulanzistudio.com/` → 信息工作台 → 「添加卡片 → 自定义（开源 DIY）」→「管理插件」→ 点击「导入 `.zip`」上传 `<plugin-id>.zip` → 点击「试运行」查看实时卡片预览与日志。
-   - **方式 B（本机 HTTP API，适合 AI 代理自动验证）**：JOBY Hub 本地服务监听 `127.0.0.1:37861`（端口区间 `37861–37865`）：
+   (Archive ≤ 512 KiB, uncompressed ≤ 1 MiB, max 16 files, no symlinks or `..` path traversal.)
+4. **Import into JOBY Hub and dry-run**:
+   - **Option A (Web Hub)**: Open `https://vibebar.ulanzistudio.com/` → Information Workbench → **Add card → Custom** → **Manage plugins** → click **Import `.zip`** to upload `<plugin-id>.zip` → click **Test run** to inspect live card preview and logs.
+   - **Option B (Local HTTP API, ideal for AI agent auto-verification)**: JOBY Hub local service listens on `127.0.0.1:37861` (port range `37861–37865`):
      ```bash
-     # 导入新插件（或覆盖更新同 id 插件）
+     # Import a new plugin (or overwrite an existing plugin with the same id)
      NO_PROXY=127.0.0.1 curl -sS -X POST \
        -H "Content-Type: application/zip" \
        --data-binary "@<plugin-id>.zip" \
        http://127.0.0.1:37861/api/workbench/plugins/import
 
-     # Dry-run 试运行（可传草稿参数与模拟卡片尺寸）
+     # Dry-run test (supports draft card settings and simulated card dimensions)
      NO_PROXY=127.0.0.1 curl -sS -X POST \
        -H "Content-Type: application/json" \
        -d '{"cardSettings":{},"context":{"colSpan":2,"rowSpan":1}}' \
@@ -52,15 +54,15 @@ description: Develop, validate, package (.zip), and dry-run custom Lua card plug
 
 ---
 
-## 2. `manifest.json` 规范（`"schema_version": 2`）
+## 2. `manifest.json` Specification (`"schema_version": 2`)
 
 ```json
 {
   "schema_version": 2,
   "id": "my-custom-card",
   "version": "1.0.0",
-  "name": "卡片显示名称（≤ 64B）",
-  "description": "一句话说明用途（≤ 256B）",
+  "name": "Card display name (≤ 64B)",
+  "description": "One-sentence summary (≤ 256B)",
   "author": "Your Name",
   "icon": "icon.svg",
   "dataType": "chart",
@@ -78,22 +80,22 @@ description: Develop, validate, package (.zip), and dry-run custom Lua card plug
   "config_schema": [
     {
       "key": "api_token",
-      "label": "访问令牌",
+      "label": "Access Token",
       "type": "secret",
       "scope": "global",
       "required": false,
-      "description": "由 JOBY Hub 本机加密保存，绝不回传前端或导出"
+      "description": "Encrypted locally by JOBY Hub; never returned to the frontend or exported"
     },
     {
       "key": "style_mode",
-      "label": "显示样式",
+      "label": "Display Style",
       "type": "select",
       "scope": "card",
       "default": "AREA",
       "options": [
-        { "label": "面积图", "value": "AREA" },
-        { "label": "折线图", "value": "LINE" },
-        { "label": "柱状图", "value": "BAR" }
+        { "label": "Area", "value": "AREA" },
+        { "label": "Line", "value": "LINE" },
+        { "label": "Bar", "value": "BAR" }
       ]
     }
   ],
@@ -106,39 +108,39 @@ description: Develop, validate, package (.zip), and dry-run custom Lua card plug
 }
 ```
 
-### 清单硬约束
-- `dataType` 仅限：`"metric"` | `"progress"` | `"list"` | `"text"` | `"chart"`。
-- 当 `dataType` 为 `"chart"` 时：
-  - 若固定样式，设置 `"chartType": "line" | "area" | "bar" | "ring"`；
-  - 若希望在卡片配置区动态切换 `LINE` / `AREA` / `BAR`，省略 `"chartType"`（或设为 `null`），由 `main.lua` 返回 `Style = "LINE" | "AREA" | "BAR"`。
-- `refresh_seconds`：`5..=86400`。
-- `config_schema` 最多 32 项，支持 5 种 `type`：`string`、`number`、`boolean`、`select`（需非空 `options`）、`secret`（**强制 `scope: "global"` 且不能声明 `default`**）。
-- `permissions.allowed_domains`：仅填纯域名（如 `"api.npmjs.org"`），不含协议、端口或通配符 `*`。
-- `actions.press`（推荐，兼容旧版 `openAction`）：支持 `open_url`（`url`）、`open_app`（`app_name`）、`device_page`（`page`: `schedule` | `clock` | `reminders`）、`script`（仅走 Lua `event` 回调）与 `none`。
+### Manifest Hard Constraints
+- `dataType` must be one of: `"metric"` | `"progress"` | `"list"` | `"text"` | `"chart"`.
+- When `dataType` is `"chart"`:
+  - For a fixed chart style, set `"chartType": "line" | "area" | "bar" | "ring"`.
+  - To let users switch `LINE` / `AREA` / `BAR` dynamically from card settings, omit `"chartType"` (or set it to `null`) and have `main.lua` return `Style = "LINE" | "AREA" | "BAR"`.
+- `refresh_seconds`: integer in `5..=86400`.
+- `config_schema`: up to 32 entries, supporting 5 types: `string`, `number`, `boolean`, `select` (requires non-empty `options`), and `secret` (**must use `scope: "global"` and must not declare `default`**).
+- `permissions.allowed_domains`: bare hostnames only (e.g., `"api.npmjs.org"`), with no scheme, port, or wildcard `*`.
+- `actions.press` (recommended; backward-compatible with `openAction`): supports `open_url` (`url`), `open_app` (`app_name`), `device_page` (`page`: `schedule` | `clock` | `reminders`), `script` (handled via Lua `event` callback only), and `none`.
 
 ---
 
-## 3. Lua 5.4 沙箱 v2 与宿主 API
+## 3. Lua 5.4 Sandbox v2 & Host API
 
-- **可用标准库**：`table`、`string`、`utf8`、`math`（**禁用** `io`、`os`、`package`、`debug`、`require`、`pcall`、`xpcall`、`load`）。
-- **资源上限**：单次执行硬超时 8s、内存 8 MiB、指令 200,000、最多 4 次 HTTP 请求、单次响应 ≤ 128 KiB、总网络读取 ≤ 256 KiB、输出 JSON ≤ 32 KiB。
-- **只读全局表 `context`**（用于按卡片尺寸自适应输出）：
+- **Allowed standard libraries**: `table`, `string`, `utf8`, `math` (**disabled**: `io`, `os`, `package`, `debug`, `require`, `pcall`, `xpcall`, `load`).
+- **Resource limits**: 8s hard timeout per run, 8 MiB memory, 200,000 instructions, max 4 HTTP requests, ≤ 128 KiB per response, ≤ 256 KiB total network read, ≤ 32 KiB output JSON.
+- **Read-only global table `context`** (for adapting output to card dimensions):
   ```lua
   local ctx = context or { colSpan = 2, rowSpan = 1, size = "2x1" }
-  -- 字段：deviceSerial, pageId, cardId, templateId, title, col(0..2), row(0..1), colSpan(1..3), rowSpan(1..2), size("1x1".."3x2")
+  -- Fields: deviceSerial, pageId, cardId, templateId, title, col(0..2), row(0..1), colSpan(1..3), rowSpan(1..2), size("1x1".."3x2")
   ```
-- **只读全局表 `event`**（`0x42 DASHBOARD_ACTION` 旋钮按压卡片回调，仅按压触发或 Dry-run 传入 `action` 时非 `nil`）：
+- **Read-only global table `event`** (`0x42 DASHBOARD_ACTION` dial/card press callback; non-`nil` only on press trigger or when dry-run passes `action`):
   ```lua
   if event and event.type == "press" then
-    -- 可在此更新 storage（如轮换样式/翻页）或调用接口，返回的新数据会立即刷新 DD05 屏幕
+    -- Update storage (e.g. cycle chart style/page) or call an API; the returned data immediately refreshes the DD05 screen
     log.info("pressed on " .. tostring(event.pageId) .. " cellIndex=" .. tostring(event.cellIndex))
   end
   ```
-  > 注意：`event.cellIndex` 是最近一次 `0x25` 下发的 `Cells` 数组下标（`0..5`），并非固定六格位置编号。
-- **配置读取 `config`**：
-  - `config.get(key)`：按 `card > global > manifest default` 优先级读取。
-  - `config.get_global(key)`：仅读取插件级全局配置（含加密 `secret`）。
-- **网络请求 `http.request`**（支持 GET/POST/PUT/PATCH/DELETE，禁止跨域自动重定向）：
+  > Note: `event.cellIndex` is the `0..5` index into the most recent `0x25` `Cells` array, not a fixed 6-cell grid slot index.
+- **Configuration `config`**:
+  - `config.get(key)`: resolves with priority `card > global > manifest default`.
+  - `config.get_global(key)`: reads plugin-wide global config only (including decrypted `secret` values).
+- **Network requests `http.request`** (supports GET/POST/PUT/PATCH/DELETE; cross-domain auto-redirects are blocked):
   ```lua
   local res = http.request({
     url = "https://api.example.com/v1/data",
@@ -147,44 +149,44 @@ description: Develop, validate, package (.zip), and dry-run custom Lua card plug
     body = nil,
     timeout_ms = 5000
   })
-  -- 返回 { ok = true/false, status = 200, headers = {...}, body = "...", error = nil | "..." }
+  -- Returns { ok = true/false, status = 200, headers = {...}, body = "...", error = nil | "..." }
   ```
-- **JSON 编解码**：`json.decode(str)`、`json.encode(val)`。
-- **私有 KV 存储 `storage`**（按 `(plugin_id, card_id)` 隔离，≤ 64 KiB、≤ 64 keys，成功返回后原子提交）：
-  - `storage.get(key)`、`storage.set(key, value)`、`storage.delete(key)`。
-- **调试日志 `log`**（Dry-run 回显，自动脱敏 `secret`）：
-  - `log.info(msg)`、`log.warn(msg)`、`log.error(msg)`。
+- **JSON codec**: `json.decode(str)`, `json.encode(val)`.
+- **Private KV store `storage`** (isolated per `(plugin_id, card_id)`, ≤ 64 KiB, ≤ 64 keys, committed atomically on successful return):
+  - `storage.get(key)`, `storage.set(key, value)`, `storage.delete(key)`.
+- **Debug logging `log`** (echoed in dry-run results, automatically redacts `secret` values):
+  - `log.info(msg)`, `log.warn(msg)`, `log.error(msg)`.
 
 ---
 
-## 4. `0x25 SET_DASHBOARD` 返回值严格协议
+## 4. Strict `0x25 SET_DASHBOARD` Return-Value Protocol
 
-`main.lua` 最终 `return { ... }` 必须遵守以下全部规则，否则宿主在 `schema` 阶段拒绝（完整字段说明与示例见 [references/lua-plugin-card-protocol.md](references/lua-plugin-card-protocol.md)）：
+The table returned by `main.lua` (`return { ... }`) must satisfy all rules below or the host rejects it at the `schema` stage (see [references/lua-plugin-card-protocol.md](references/lua-plugin-card-protocol.md) for complete field tables and examples):
 
-1. **禁止返回宿主字段**：绝不能包含 `Col`、`Row`、`ColSpan`、`RowSpan`、`Title`、`Type`，且**不能包含未定义字段或 `null`**；唯一允许的协议外扩展字段为可选的 `actionResult = { type = "...", ... }`（宿主会剥离并透传供试运行观测，当前阶段暂不执行副作用，且同样受凭据防泄漏校验）。
-2. **字节长度按 UTF-8 计算**（1 个常用汉字 = 3 字节）；`Color` 必须为 6 位十六进制 `#RRGGBB`。
-3. **五类 `dataType` 返回结构**：
-   - `dataType: "metric"`（数值卡）：
-     - `Value`（必填，1～32B，展开后 ≤ 12 字符，**仅允许 `0-9 . , % : + - /` 与空格**，单位字母放 `Unit`）
-     - `Unit`（可选，0～16B，单行）、`Caption`（可选，1～64B，**禁止与 `Percent` 同用**）、`TargetDate`（`YYYY-MM-DD`，用 `{DAYS}` 时必填）。无 `Percent` 时**禁止返回 `Color`**。
-   - `dataType: "progress"`（进度卡）：
-     - `Value`（必填，规则同上）、`Percent`（必填，整数 `0..=100`，**禁止返回 `Caption`**）、`Unit`（可选，0～16B）、`Color`（可选，`#RRGGBB`）。
-   - `dataType: "list"`（列表卡）：
-     - `Items`（必填，0～8 项数组）；每项仅允许 `Text`（必填，1～48B，**禁止 `\r`/`\n`**，务必按 `utf8.codes` 截断）、`Done`（可选 bool，与 `Percent` 互斥）、`Percent`（可选整数 `0..=100`，与 `Done` 互斥）、`Color`（可选 `#RRGGBB`，**仅携带 `Percent` 时允许**）。
-   - `dataType: "text"`（文字卡）：
-     - `Text`（必填，1～128B，允许 `\n`）、`Style`（可选 `"NORMAL"` | `"LARGE"` | `"HUGE"`）。**不支持 `Color`**。
-   - `dataType: "chart"`（图表卡）：
-     - `Style`（当 `manifest.chartType` 为空时可返回 `"LINE"` | `"AREA"` | `"BAR"` | `"RING"`）
-     - `Points`（`line`/`area` 必填 2～16 个整数，`bar` 必填 1～16 个整数，`ring` 禁止）
-     - `Percent`（`ring` 必填 `0..=100` 整数，`line`/`area`/`bar` 禁止）
-     - `Value`（可选，≤ 12 字符数字串）、`Unit`（可选，0～16B）、`Color`（可选，`#RRGGBB`）。
+1. **Never return host-owned fields**: must NOT include `Col`, `Row`, `ColSpan`, `RowSpan`, `Title`, or `Type`, and must NOT contain undefined fields or `null`. The only permitted non-protocol extension field is optional `actionResult = { type = "...", ... }` (stripped by the host and surfaced for dry-run inspection; side effects are not executed at this stage, and credential leak checks still apply).
+2. **All text limits are measured in UTF-8 bytes** (one common CJK character = 3 bytes); `Color` must be a 6-digit hex string `#RRGGBB`.
+3. **Return shapes by `dataType`**:
+   - `dataType: "metric"` (Metric card):
+     - `Value` (required, 1–32B, ≤ 12 chars after placeholder expansion, **only `0-9 . , % : + - /` and spaces allowed**; put letters/units in `Unit`)
+     - `Unit` (optional, 0–16B, single-line), `Caption` (optional, 1–64B, **mutually exclusive with `Percent`**), `TargetDate` (`YYYY-MM-DD`, required when using `{DAYS}`). **Do not return `Color`** when `Percent` is absent.
+   - `dataType: "progress"` (Progress card):
+     - `Value` (required, same rules as above), `Percent` (required integer `0..=100`, **must not return `Caption`**), `Unit` (optional, 0–16B), `Color` (optional `#RRGGBB`).
+   - `dataType: "list"` (List card):
+     - `Items` (required array, 0–8 items); each item allows only `Text` (required, 1–48B, **no `\r`/`\n`**, truncate safely via `utf8.codes`), `Done` (optional bool, mutually exclusive with `Percent`), `Percent` (optional integer `0..=100`, mutually exclusive with `Done`), `Color` (optional `#RRGGBB`, **allowed only when `Percent` is present**).
+   - `dataType: "text"` (Text card):
+     - `Text` (required, 1–128B, `\n` allowed), `Style` (optional `"NORMAL"` | `"LARGE"` | `"HUGE"`). **`Color` is not supported**.
+   - `dataType: "chart"` (Chart card):
+     - `Style` (when `manifest.chartType` is unset, return `"LINE"` | `"AREA"` | `"BAR"` | `"RING"`)
+     - `Points` (required for `line`/`area` with 2–16 integers, required for `bar` with 1–16 integers, forbidden for `ring`)
+     - `Percent` (required for `ring` with integer `0..=100`, forbidden for `line`/`area`/`bar`)
+     - `Value` (optional, ≤ 12-char numeric string), `Unit` (optional, 0–16B), `Color` (optional `#RRGGBB`).
 
 ---
 
-## 5. 交付检查清单
+## 5. Delivery Checklist
 
-- [ ] `manifest.json` 的 `id` 与目录名一致，所有请求域名均已列入 `permissions.allowed_domains`。
-- [ ] `main.lua` 未返回 `Col`/`Row`/`ColSpan`/`RowSpan`/`Title`/`Type`，且无未定义字段。
-- [ ] `Value` 不含英文字母（`M`/`K`/`万` 放入 `Unit`）；中文或长标题已用 `utf8.codes` 按字节安全截断。
-- [ ] 已适配 `context.colSpan` / `context.rowSpan`（1×1～3×2），且提供了 `config_schema` 供配置区切换显示效果。
-- [ ] 已给出 `.zip` 打包命令及 Web Hub 导入 / Dry-run 验证步骤。
+- [ ] `manifest.json` `id` matches the directory name, and every requested host is listed in `permissions.allowed_domains`.
+- [ ] `main.lua` does not return `Col`/`Row`/`ColSpan`/`RowSpan`/`Title`/`Type`, undefined keys, or `null`.
+- [ ] `Value` contains no letters (put `M`/`K`/units in `Unit`); long or CJK text is safely truncated by UTF-8 byte length using `utf8.codes`.
+- [ ] Layout adapts to `context.colSpan` / `context.rowSpan` (`1x1`–`3x2`), and `config_schema` exposes useful per-card display options.
+- [ ] Provided the `.zip` packaging command along with Web Hub import and dry-run verification steps.

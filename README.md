@@ -1,27 +1,31 @@
 # JOBY Hub Card Skill
 
-**JOBY Hub / DD05 信息工作台自定义卡片 Lua 插件开发 Skill 与协议文档**。
+**English** · [简体中文](README.zh-CN.md)
 
-让 AI 助手（Claude Code、Codex、Cursor 等）严格按照 JOBY Hub Lua 插件宿主 v2 与 DD05 `0x25 SET_DASHBOARD` 显示协议，帮你完成自定义卡片插件的设计、编码、校验、`.zip` 打包与导入试运行。
+**Custom Lua card plugin development skill and display protocol documentation for JOBY Hub / DD05 Information Workbench.**
 
-## 仓库内容
+Guide AI assistants (Claude Code, Codex, Cursor, etc.) to design, implement, validate, package (`.zip`), import, and dry-run custom workbench card plugins strictly following the JOBY Hub Lua Plugin Host v2 and DD05 `0x25 SET_DASHBOARD` display protocol.
 
-| 文件 | 说明 |
+## Repository Contents
+
+| File | Description |
 | --- | --- |
-| [SKILL.md](SKILL.md) | Agent Skill 入口：插件开发工作流、`manifest.json` 规范、Lua 5.4 沙箱 v2 API、返回值约束与交付检查清单 |
-| [references/lua-plugin-card-protocol.md](references/lua-plugin-card-protocol.md) | DD05 `0x25 SET_DASHBOARD` 卡片显示协议详解（`context`、`event`、五类卡片字段规则与常见校验错误速查） |
+| [SKILL.md](SKILL.md) | Default English Agent Skill: end-to-end workflow, `manifest.json` schema, Lua 5.4 sandbox v2 host API, return-value rules, and delivery checklist |
+| [SKILL.zh-CN.md](SKILL.zh-CN.md) | Simplified Chinese Agent Skill (`简体中文`) |
+| [references/lua-plugin-card-protocol.md](references/lua-plugin-card-protocol.md) | Default English `0x25 SET_DASHBOARD` card display protocol reference (`context`, `event`, 5 card types, and schema validation troubleshooting) |
+| [references/lua-plugin-card-protocol.zh-CN.md](references/lua-plugin-card-protocol.zh-CN.md) | Simplified Chinese card display protocol reference (`简体中文`) |
 
-## 快速使用
+## Quick Start
 
-### 方式一：安装为 AI 助手 Skill
+### Option 1: Install as an AI Assistant Skill
 
-- **Codex / Claude Code**：直接告诉助手安装本仓库 Skill：
-  > 安装这个 Skill：https://github.com/UlanziTechnology/joby-hub-card-skill
-- **手动安装**：将本仓库克隆或复制到对应工具的 skills 目录（如 `~/.claude/skills/joby-hub-card-skill/` 或 `~/.codex/skills/joby-hub-card-skill/`）。
-- **Cursor 或其他助手**：打开仓库，让助手先阅读 `SKILL.md` 和 `references/lua-plugin-card-protocol.md`，再描述你想做的卡片插件。
+- **Codex / Claude Code**: Ask your assistant to install the skill directly from this repository:
+  > Install the skill at https://github.com/UlanziTechnology/joby-hub-card-skill
+- **Manual install**: Clone or copy this repository into your assistant's skills directory (for example `~/.claude/skills/joby-hub-card-skill/` or `~/.codex/skills/joby-hub-card-skill/`).
+- **Cursor or other assistants**: Open this repository, have the assistant read `SKILL.md` and `references/lua-plugin-card-protocol.md`, and describe the card plugin you want to build.
 
-### 方式二：在网页控制台一键复制 Skill
+### Option 2: Copy Skill from the Web Console
 
-1. 打开 [JOBY Hub 网页控制台](https://vibebar.ulanzistudio.com/)，进入 **信息工作台**；
-2. 点击 **添加卡片 → 自定义**，点击 **复制 Skill**，粘贴给任意 AI 助手并补充你的需求；
-3. 按 AI 给出的命令打包 `.zip`，在 **管理插件** 中导入并点击 **试运行** 预览效果。
+1. Open the [JOBY Hub Web Console](https://vibebar.ulanzistudio.com/) and switch to the **Information Workbench**.
+2. Go to **Add card → Custom**, click **Copy Skill**, paste it into any AI assistant, and append your card requirements.
+3. Package the generated files into a `.zip` archive using the provided command, then upload it in **Manage plugins** and click **Test run** to preview the card.
